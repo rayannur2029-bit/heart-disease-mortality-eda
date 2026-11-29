@@ -53,3 +53,5 @@ rsconnect/
 .Rhistory
 .RData
 .DS_Store
+
+/README.html
