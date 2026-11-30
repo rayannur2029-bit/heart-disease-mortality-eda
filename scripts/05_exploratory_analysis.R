@@ -259,3 +259,31 @@ heart_clean |>
     counties = n_distinct(location_id)
   ) |>
   print()
+
+
+# Save the prepared county-level analytical dataset
+write_csv(
+  county_analysis,
+  "data/processed/county_analysis.csv"
+)
+
+# Visualize household income distribution
+income_histogram <- county_analysis |>
+  ggplot(aes(x = median_income)) +
+  geom_histogram(
+    bins = 30,
+    fill = "lightblue",
+    color = "white"
+  ) +
+  labs(
+    x = "Median Household Income ($)",
+    y = "Number of Counties"
+  ) +
+  theme_minimal()
+
+ggsave(
+  "figures/income_histogram.png",
+  plot = income_histogram,
+  width = 8,
+  height = 5
+)
