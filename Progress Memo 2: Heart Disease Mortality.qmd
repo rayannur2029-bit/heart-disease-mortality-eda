@@ -1,5 +1,149 @@
+
 ---
 title: "Progress Memo 2: Heart Disease Mortality"
-format: html
+author: "Rayan Nur"
+format:
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
 ---
 
+## Project Overview
+
+This project explores geographic, demographic, and socioeconomic differences in heart disease mortality across the United States. My primary research question is: How does heart disease mortality vary across counties, and how are these differences associated with median household income, sex, race and ethnicity, and geographic region?
+
+Since Progress Memo 1, I have cleaned the original mortality dataset, incorporated county-level median household income data, and conducted exploratory data analysis to identify patterns and relationships between these variables.
+
+[GitHub Repository](https://github.com/rayannur2029-bit/heart-disease-mortality-eda.git)
+
+## Data Sources and Augmentation
+
+The primary dataset contains heart disease mortality data from the Centers for Disease Control and Prevention (CDC). It includes mortality rates across geographic locations, sex, and racial and ethnic groups.
+
+To incorporate a socioeconomic variable, I obtained median household income data from the U.S. Census Bureau's American Community Survey (ACS). This additional dataset allows me to investigate whether counties with different income levels experience differences in heart disease mortality.
+
+The cleaned mortality dataset contains 78,792 observations and 14 variables. The cleaned income dataset contains 3,222 observations and three variables. After joining the datasets using geographic identifiers, the resulting dataset contains 77,424 observations and 16 variables.
+
+## Data Cleaning and Preparation
+
+I organized the data cleaning process into separate R scripts to improve reproducibility. Geographic identifiers were stored as character variables to preserve leading zeros and ensure consistent matching between datasets. Median household income was converted to a numeric variable.
+
+I also filtered the data according to the population and geographic level relevant to each analysis. For the relationship between income and mortality, I restricted the data to county-level observations representing the overall population. After excluding observations with missing mortality or income values, the resulting dataset contained 3,206 unique counties.
+
+The joined dataset contained 384 observations with missing income values, representing approximately 0.5% of the dataset. These observations corresponded to 16 geographic locations. Missing income values were excluded from the income analysis rather than replaced with estimated values.
+
+Missing mortality rates were more common among certain racial and ethnic groups. For example, approximately 97.9% of observations for Native Hawaiian and Other Pacific Islander populations and 85.2% for American Indian and Alaska Native populations had missing mortality rates. In comparison, approximately 3.3% of White population observations had missing mortality rates. These differences in data availability are important when interpreting comparisons between racial and ethnic groups.
+
+## Exploratory Data Analysis
+
+### Distribution of Heart Disease Mortality
+
+![](../figures/mortality_plot.png){fig-alt="Histogram of county-level heart disease mortality rates."}
+
+The distribution of county-level heart disease mortality is unimodal and slightly right-skewed. Most counties have mortality rates between approximately 200 and 500 deaths per 100,000 population, although some counties experience substantially higher rates.
+
+Among counties included in the income analysis, the median mortality rate was 354.8 deaths per 100,000 population, while the mean was 365.5. Mortality rates ranged from 44.7 to 1,059.5 deaths per 100,000 population. The difference between the mean and median is consistent with the right-skewed distribution.
+
+The variation across counties suggests that examining national mortality rates alone may conceal substantial geographic differences.
+
+### Median Household Income and Mortality
+
+![](../figures/income_plot.png){fig-alt="Boxplots comparing heart disease mortality across four county income groups."}
+
+To examine the relationship between socioeconomic conditions and heart disease mortality, I divided counties into four approximately equal groups based on median household income.
+
+| Income group | Number of counties | Median mortality rate |
+|---|---:|---:|
+| Lowest income | 802 | 429 |
+| Lower-middle income | 802 | 380 |
+| Upper-middle income | 801 | 340 |
+| Highest income | 801 | 297 |
+
+Median mortality rates consistently decreased as county income increased. Counties in the lowest income group had a median mortality rate of 429 deaths per 100,000 population, compared with 297 in the highest income group.
+
+This represents a difference of 132 deaths per 100,000 population. The consistent decrease across all four income groups suggests a negative association between county-level median household income and heart disease mortality.
+
+This pattern was expected because socioeconomic conditions may influence access to healthcare, nutritious food, and other resources associated with cardiovascular health. However, the analysis does not establish that lower income directly causes higher mortality.
+
+### Heart Disease Mortality by Sex
+
+![](../figures/sex_plot.png){fig-alt="Boxplots comparing heart disease mortality between males and females."}
+
+| Sex | Number of counties | Median mortality rate | Mean mortality rate |
+|---|---:|---:|---:|
+| Female | 3,206 | 276 | 285 |
+| Male | 3,207 | 446 | 460 |
+
+Male populations experienced higher county-level heart disease mortality rates than female populations. The median mortality rate among males was 446 deaths per 100,000 population, compared with 276 among females.
+
+This represents a difference of 170 deaths per 100,000 population. The male median mortality rate was approximately 62% higher than the female median.
+
+Although higher mortality among males was expected, the magnitude of the difference was notable. Further analysis could investigate whether this difference remains consistent across income groups and geographic regions.
+
+### Heart Disease Mortality by Race and Ethnicity
+
+![](../figures/race_plot.png){fig-alt="Boxplots comparing Black and White heart disease mortality rates across matched counties."}
+
+Because mortality data availability differed across racial and ethnic groups, I restricted this comparison to counties with available mortality rates for both Black and White populations. This produced a matched sample of 2,096 counties.
+
+| Race | Number of counties | Median mortality rate | Mean mortality rate |
+|---|---:|---:|---:|
+| Black | 2,096 | 444 | 449 |
+| White | 2,096 | 380 | 393 |
+
+Within the matched counties, Black populations experienced a higher median heart disease mortality rate than White populations. The difference was 64 deaths per 100,000 population.
+
+Restricting the analysis to counties represented in both groups improves geographic comparability. However, it does not account for other differences between populations, including socioeconomic conditions and healthcare access.
+
+The direction of this difference was consistent with my expectations regarding racial disparities in health outcomes. However, the substantial amount of missing mortality data was particularly notable and limits the generalizability of these findings.
+
+### Heart Disease Mortality by Geographic Region
+
+![](../figures/region_plot.png){fig-alt="Boxplots comparing heart disease mortality across four geographic regions."}
+
+| Region | Number of counties | Median mortality rate | Mean mortality rate |
+|---|---:|---:|---:|
+| South | 1,421 | 409 | 417 |
+| Midwest | 1,055 | 343 | 347 |
+| Northeast | 209 | 314 | 316 |
+| West | 444 | 292 | 295 |
+
+Heart disease mortality varied considerably across geographic regions. The South had the highest median mortality rate at 409 deaths per 100,000 population, while the West had the lowest at 292.
+
+The difference between these regions was 117 deaths per 100,000 population. The Midwest and Northeast fell between these two regions.
+
+Although I expected geographic variation, the magnitude of the difference between the South and West was notable. These findings raise additional questions about whether regional differences are associated with socioeconomic conditions or other population characteristics.
+
+I also investigated observations categorized as Other. This category contained 84 county-level geographic locations with available overall mortality rates: 78 in Puerto Rico, three in the U.S. Virgin Islands, and one each in Guam, American Samoa, and the Northern Mariana Islands. These observations were excluded from the four-region comparison.
+
+## Limitations
+
+This analysis has several limitations. First, missing mortality data are disproportionately concentrated among certain racial and ethnic groups, which limits comparisons and may introduce selection bias.
+
+Second, the analysis uses county-level data rather than individual-level observations. Therefore, relationships observed between county income and mortality cannot necessarily be applied to individuals.
+
+Third, the current comparisons give each county equal weight regardless of population size. The reported summaries describe the distribution of county-level mortality rates rather than population-weighted national mortality rates.
+
+Finally, the exploratory analysis examines variables primarily in isolation. Differences associated with income, race, sex, and geographic region may overlap, and the current analysis cannot determine their independent relationships with mortality.
+
+## Next Steps
+
+For the final project, I plan to investigate relationships between multiple variables simultaneously. In particular, I am interested in whether geographic and demographic differences in mortality remain apparent when accounting for differences in county-level income.
+
+I also plan to further evaluate the implications of missing data, refine the visualizations, and ensure that the complete analysis can be reproduced by running the project scripts in numerical order.
+
+## Project Organization and Reproducibility
+
+Since Progress Memo 1, I have reorganized the GitHub repository to separate raw data, processed data, analysis scripts, visualizations, and progress memos. The README has also been updated to document the project structure and analysis workflow.
+
+The data cleaning, augmentation, exploratory analysis, and repository organization were documented through separate Git commits.
+
+## References
+
+Centers for Disease Control and Prevention (CDC). Heart disease mortality dataset. [CDC Data](https://data.cdc.gov/). Accessed: [INSERT DATE].
+
+U.S. Census Bureau. American Community Survey, Table B19013: Median Household Income in the Past 12 Months. [U.S. Census Bureau Data](https://data.census.gov/). Accessed: [11/29/2026].
