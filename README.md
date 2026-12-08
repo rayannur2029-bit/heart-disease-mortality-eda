@@ -1,50 +1,129 @@
 # Heart Disease Mortality in the United States
 
-Building off of Memo #1, this repo contains my STAT 301-1 final project: an exploratory analysis of how heart disease death rates differ across U.S. counties by household income, sex, race/ethnicity, and region. Since Memo #1, I saved a static copy of the CDC data, cleaned it, added Census median household income, joined the two datasets, and completed my first set of explorations (the work in Memo #2).
+**Rayan Nur | STAT 301-1 | Fall 2026**
 
-## The data
+## Project Overview
 
-- **CDC heart disease mortality data:** Heart Disease Mortality Data Among US Adults (35+) by State/Territory and County, 2022-2024. Rates are deaths per 100,000 adults, age-adjusted three-year averages (county rates are also spatially smoothed). The data only has one year value (2023), so I can't look at trends over time.
-  Link: https://data.cdc.gov/d/mri7-5jtw (accessed DATE)
-- **Census median household income:** American Community Survey 5-year estimates, 2020-2024, Table B19013, in 2024 inflation-adjusted dollars.
-  Link: https://data.census.gov/table/ACSDT5Y2024.B19013 (accessed DATE)
+This project explores how heart disease mortality varies across U.S. counties and how these differences relate to socioeconomic conditions, geographic location, sex, and race/ethnicity.
 
-The two datasets are joined using 5-digit county FIPS codes.
+I started with CDC mortality data and expanded the project by incorporating Census data on household income, poverty, educational attainment, and population. I also added county boundaries to explore geographic patterns through maps.
 
-## What's in this repo
+The primary analysis focuses on the **50 states and the District of Columbia**. Mortality rates cover 2022–2024 and are age-adjusted deaths per 100,000 adults aged 35 and older.
 
-| Folder / file | What it is |
+## Research Questions
+
+- How does heart disease mortality vary across U.S. counties?
+- How are income, poverty, and educational attainment associated with mortality?
+- Do these relationships differ across geographic regions?
+- How do mortality differences by sex and race vary across socioeconomic conditions?
+- How does missing data affect which populations and counties can be included in the analysis?
+
+## Data Sources
+
+### CDC Heart Disease Mortality Data
+
+[Original CDC Dataset](https://data.cdc.gov/Heart-Disease-Stroke-Prevention/Heart-Disease-Mortality-Data-Among-US-Adults-35-by/mri7-5jtw/about_data)
+
+- **Mortality period:** 2022–2024
+- **Original dataset:** 78,792 records
+- **Accessed:** November 29, 2026
+- A static copy is saved in `data/raw/`.
+
+### American Community Survey (ACS)
+
+[U.S. Census Bureau American Community Survey](https://www.census.gov/programs-surveys/acs)
+
+- **Survey period:** 2020–2024 five-year estimates
+- **Variables:** Median household income, population, poverty, and educational attainment
+- **Acquisition method:** Census API using `tidycensus`
+- **Retrieved:** December 8, 2026
+
+### County Boundaries
+
+[U.S. Census Bureau Cartographic Boundary Files](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html)
+
+- **Boundary year:** 2024
+- **Acquisition method:** `tigris`
+- **Retrieved:** December 8, 2026
+- Geographic boundaries are saved locally for reproducibility.
+
+Additional dataset descriptions and variable definitions are provided in [data/README.md](data/README.md).
+
+## Main Findings
+
+- **Data coverage:** The primary dataset contains 75,408 records across 3,142 counties and county equivalents.
+- **Overall mortality:** Rates are available for 3,129 counties, with a median of 357.6 deaths per 100,000.
+- **Income:** Counties in the lowest income quartile have a median mortality rate of 435.9, compared with 296.6 in the highest quartile.
+- **Geography:** The South has the highest regional median mortality rate, while the West has the lowest.
+- **Socioeconomic conditions:** Among counties with complete socioeconomic data, income has the strongest observed linear association with mortality, followed by education and poverty.
+- **Sex differences:** Male mortality exceeds female mortality in approximately 99.8% of counties with both rates available.
+- **Racial differences:** Black mortality exceeds White mortality in approximately 76% of counties with both rates available.
+- **Missing data:** Missing mortality rates are more common among certain racial and ethnic groups and in smaller counties.
+
+## Repository Organization
+
+| Folder | Description |
 | --- | --- |
-| `data/raw/` | The original CDC and Census files, untouched |
-| `data/processed/` | Cleaned and joined data |
-| `scripts/` | R scripts, numbered in the order to run them |
-| `figures/` | Saved plots used in the memos |
-| `memo_1/` | Progress Memo 1 |
-| `progress_memo_2.qmd` | Progress Memo 2 |
+| `data/raw/` | Original datasets and geographic boundaries |
+| `data/processed/` | Cleaned and joined datasets |
+| `scripts/` | Data preparation, analysis, and visualization |
+| `figures/` | Saved plots and county maps |
+| `tables/` | Summary statistics and validation tables |
+| `memo_1/` | First progress memo |
+| `memo_2/` | Second progress memo |
 
-## The scripts
+## Reproducing the Analysis
 
-| Script | What it does |
+### 1. Open the Project
+
+Open `heart-disease-mortality-eda.Rproj` in RStudio to set the working directory to the main project folder.
+
+### 2. Install Required Packages
+
+```r
+install.packages(c("tidyverse", "tidycensus", "tigris", "sf"))
+```
+
+### 3. Run the Scripts
+
+Run the scripts in numerical order.
+
+| Script | Purpose |
 | --- | --- |
-| `01_Imported_Data.R` | Imports the CDC data and looks at its structure |
-| `02_clean_data.R` | Cleans the CDC data, checks missing values, and builds the region variable |
-| `03_clean_income.R` | Cleans the Census income data |
-| `04_join_data.R` | Joins income to mortality and checks which counties didn't match |
-| `05_exploratory_analysis.R` | Does the analysis (income, sex, race/ethnicity, region) and saves the figures |
+| `01_Imported_Data.R` | Import and inspect CDC data |
+| `02_clean_data.R` | Clean mortality data |
+| `03_clean_income.R` | Clean household income data |
+| `04_join_data.R` | Join mortality and income data |
+| `05_exploratory_analysis.R` | Perform initial exploratory analyses |
+| `06_acquire_census_data.R` | Acquire and load Census data |
+| `07_socioeconomic_wrangling.R` | Prepare socioeconomic variables |
+| `08_data_quality_analysis.R` | Examine missing data and coverage |
+| `09_spatial_analysis.R` | Create county-level maps |
+| `10_multivariate_analysis.R` | Explore relationships across multiple variables |
+| `11_review_results.R` | Review and validate results |
 
-## How to run it
+All raw data needed for the analysis are saved in the repository. A Census API key is only needed if the Census data need to be downloaded again.
 
-1. Open the `.Rproj` file in RStudio.
-2. Make sure the tidyverse is installed.
-3. Run scripts 01 through 05 in order.
-4. Render `progress_memo_2.qmd` with Quarto.
+The completed analysis produces **19 figures and 31 summary tables**.
 
-## A few things to know about the data
+## Limitations
 
-- Each row is an estimate for a place and a sex/race group, not a person, so counties show up many times.
-- A lot of death rates are missing for smaller racial and ethnic groups, so I compare groups carefully.
-- Everything here is county-level, so the results describe counties, not individuals.
+- **Causality:** This is an exploratory analysis. Observed relationships should not be interpreted as causal.
+- **Unit of analysis:** The data describe counties rather than individuals. Each county receives equal weight in county-level summaries.
+- **Missing data:** Counties with complete demographic data may differ systematically from counties with missing data.
+- **Geographic differences:** Some historical CDC county identifiers do not match the 2024 Census geography, particularly in Connecticut and Alaska. These unmatched records are documented rather than assigned to potentially incorrect geographic areas.
+- **Map coverage:** Maps focus on the contiguous United States, while the primary statistical analysis includes all 50 states and the District of Columbia.
 
-## Where things stand
+## Tools and References
 
-Data cleaning, joining, and the first round of exploration are done. I still plan to do multivariate exploration for the final project.
+- R and RStudio
+- Quarto
+- `tidyverse`
+- `tidycensus`
+- `tigris`
+- `sf`
+- [R for Data Science, 2nd Edition](https://r4ds.hadley.nz/) by Hadley Wickham, Mine Çetinkaya-Rundel, and Garrett Grolemund
+
+## Generative AI Disclosure
+
+ChatGPT was used to assist with organizing the analysis, developing and debugging R code, reviewing statistical interpretations, and improving documentation. I ran the analysis in RStudio and reviewed the resulting tables and figures.
