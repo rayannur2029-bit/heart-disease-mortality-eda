@@ -1,0 +1,70 @@
+---
+title: "Heart Disease Mortality in the United States"
+subtitle: "Executive Summary"
+author: "Rayan Nur"
+date: "December 8, 2026"
+format:
+  html:
+    theme: cosmo
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+## Project Overview
+
+For my final project, I wanted to explore how heart disease mortality differs across U.S. counties and whether these differences are associated with socioeconomic conditions, geographic location, sex, and race/ethnicity.
+
+I used CDC heart disease mortality data from 2022–2024 and combined it with 2020–2024 American Community Survey estimates for median household income, poverty, educational attainment, and population. I also used Census county boundaries to visualize geographic patterns.
+
+My primary dataset contains 75,408 records across 3,142 counties and county equivalents in the 50 states and District of Columbia. Overall mortality rates were available for 3,129 counties.
+
+## Main Findings
+
+**Income and socioeconomic conditions**
+
+One of the clearest patterns I found was that counties with lower household incomes generally had higher heart disease mortality rates. Counties in the lowest income quartile had a median mortality rate of 435.9 deaths per 100,000, compared to 296.6 in the highest income quartile.
+
+Among the 3,128 counties with complete socioeconomic and mortality data, income had the strongest observed linear association with mortality (r = -0.577), followed by educational attainment (r = -0.554) and poverty (r = 0.509).
+
+I also found that counties with high poverty and low educational attainment had a median mortality rate of 455.2, compared to 283.9 among counties with low poverty and high educational attainment.
+
+**Geographic differences**
+
+The South had the highest median mortality rate at 409.4 deaths per 100,000, while the West had the lowest at 292.4. The county maps helped me visualize these geographic differences and identify areas where higher mortality rates were concentrated.
+
+The relationship between income and mortality was generally negative across all four Census regions, although the strength of this relationship varied.
+
+**Demographic differences**
+
+Among 3,124 counties with both male and female mortality rates available, male mortality was higher in approximately 99.8% of counties. The median difference was 168.2 deaths per 100,000.
+
+Among 2,096 counties with both Black and White mortality rates available, Black mortality was higher in approximately 76.0% of counties, with a median difference of 54.7 deaths per 100,000.
+
+## Limitations
+
+One of the biggest limitations I encountered was missing mortality data. Approximately 55.2% of records in my primary dataset had missing mortality rates, with substantial differences in availability across racial and ethnic groups.
+
+Counties with both Black and White mortality rates available also tended to have larger populations than counties without both rates. This means the demographic comparisons may not be representative of all U.S. counties.
+
+Additionally, some historical county identifiers did not match the 2024 Census geography, particularly in Connecticut and Alaska. I documented these unmatched counties rather than assigning them to potentially incorrect geographic areas.
+
+Since this is an exploratory county-level analysis, the relationships I found should not be interpreted as causal or applied directly to individuals.
+
+## Conclusion
+
+Overall, my analysis showed that heart disease mortality varies considerably across U.S. counties and is associated with socioeconomic conditions, geographic location, and demographic characteristics.
+
+What stood out to me most was that the relationship between income and mortality remained visible across different regions, while demographic differences were not always consistent across socioeconomic groups.
+
+Further research could explore additional factors such as healthcare access, rurality, health behaviors, and changes in mortality over time to better understand these patterns.
+
+## Project Repository
+
+The complete analysis, datasets, R scripts, figures, tables, and final report are available in my [GitHub repository](https://github.com/rayannur2029-bit/heart-disease-mortality-eda).
+
+## Generative AI Disclosure
+
+I used ChatGPT to assist with organizing the analysis, developing and debugging R code, reviewing statistical interpretations, and drafting and revising the written report and executive summary. I ran the analysis in RStudio and reviewed the resulting tables and figures.
