@@ -55,3 +55,6 @@ rsconnect/
 .DS_Store
 
 /README.html
+
+/data/README.html
+/final_results.txt
