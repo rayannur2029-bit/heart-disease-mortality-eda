@@ -1,0 +1,1068 @@
+---
+title: "Heart Disease Mortality Across U.S. Counties"
+subtitle: "Exploring Differences in Socioeconomic Conditions, Geographic Location, Sex, and Race and Ethnicity"
+author: "Rayan Nur"
+date: "December 8, 2026"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    theme: cosmo
+    embed-resources: true
+    code-fold: false
+    code-tools: false
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+
+library(tidyverse)
+library(knitr)
+
+read_table <- function(filename) {
+  read_csv(
+    file.path("../tables", filename),
+    show_col_types = FALSE
+  )
+}
+```
+
+::: {.callout-note}
+## GitHub Repository
+
+[Heart Disease Mortality EDA](https://github.com/rayannur2029-bit/heart-disease-mortality-eda)
+
+All of my datasets, R scripts, visualizations, summary tables, and progress memos can be found in this repository.
+:::
+
+# Project Overview
+
+For my project, I am looking at how heart disease mortality varies across the United States. I was interested in seeing which populations and geographic areas experience higher mortality rates and whether socioeconomic conditions could help explain some of these differences.
+
+When I first started this project, my dataset only included information about mortality, geographic location, sex, and race and ethnicity. In Progress Memo 2, I added median household income because I wanted to see whether counties with lower household incomes also had higher mortality rates.
+
+After completing my second memo, I wanted to take this analysis further. Income alone does not tell us everything about the socioeconomic conditions of a county. Because of this, I decided to also look at poverty, educational attainment, and population size. I also added geographic boundaries so I could visualize where counties with higher and lower mortality rates were located.
+
+My main research question is:
+
+**How does heart disease mortality vary across U.S. counties, and how are these differences associated with socioeconomic conditions, geographic region, sex, and race and ethnicity?**
+
+Throughout this project, I focused on the following questions:
+
+1. How much do heart disease mortality rates vary across counties?
+2. Do counties with lower incomes, higher poverty rates, or lower educational attainment experience higher mortality rates?
+3. Are these relationships similar across different geographic regions?
+4. Do mortality differences by sex and race change depending on socioeconomic conditions?
+5. How does missing data affect the comparisons I am able to make?
+
+# Data Sources and Augmentation
+
+## Heart Disease Mortality Data
+
+My original dataset comes from the Centers for Disease Control and Prevention (CDC) and contains heart disease mortality data for U.S. adults aged 35 and older from 2022 to 2024.
+
+The dataset contains 78,792 observations and includes mortality rates by geographic location, sex, and race and ethnicity. The rates are age-adjusted and measured in deaths per 100,000 population. County-level rates are also spatially smoothed to make the estimates more stable.
+
+I chose this dataset because I wanted to look beyond the national mortality rate and see how mortality differs depending on where people live and which demographic groups they belong to.
+
+For my final analysis, I focused on counties and county equivalents within the 50 states and the District of Columbia. I excluded U.S. territories so that my geographic and socioeconomic comparisons would have a more consistent scope.
+
+## American Community Survey Data
+
+In Progress Memo 2, I used median household income data from Table B19013 of the U.S. Census Bureau's 2020–2024 American Community Survey five-year estimates.
+
+For my final project, I expanded this dataset to include poverty, educational attainment, and total population.
+
+One issue I ran into earlier in the project was activating my Census API key. I originally downloaded the income data directly as a CSV file so I could continue working. I was eventually able to get the API working and used the `tidycensus` package to obtain the additional socioeconomic variables.
+
+```{r}
+#| label: tbl-variables
+#| tbl-cap: "Additional socioeconomic variables used in the final analysis."
+
+tibble(
+  Variable = c(
+    "Median household income",
+    "Total population",
+    "Poverty rate",
+    "Educational attainment"
+  ),
+  Definition = c(
+    "Median annual household income in dollars",
+    "Estimated total county population",
+    "Percentage of the population for whom poverty status is determined living below the poverty threshold",
+    "Percentage of adults aged 25 and older with a bachelor's degree or higher"
+  )
+) |>
+  kable()
+```
+
+As shown in @tbl-variables, the additional variables gave me different ways to look at socioeconomic conditions.
+
+I included poverty because two counties could have similar median household incomes but different percentages of residents living in poverty. I added educational attainment because education may be related to employment opportunities, income, and access to resources.
+
+I also included population size because I wanted to investigate whether the missing mortality estimates I noticed in my earlier memos were more common in smaller counties.
+
+## Geographic Boundary Data
+
+After looking at the differences between geographic regions in Progress Memo 2, I wanted to see where these differences were occurring at the county level.
+
+I used the `tigris` package to obtain the U.S. Census Bureau's 2024 county cartographic boundary files.
+
+I joined the geographic boundaries to my other datasets using county FIPS codes. This allowed me to create maps of mortality, household income, poverty, and mortality differences by sex.
+
+My maps focus on the contiguous United States. Alaska and Hawaii are still included in my other analyses.
+
+All of my original datasets are saved in `data/raw/`. My analysis scripts use these saved files instead of downloading the data every time they run.
+
+# Data Cleaning and Preparation
+
+## Cleaning and Joining the Datasets
+
+I separated the cleaning, joining, and analysis process into different R scripts so that my work would be easier to follow and reproduce.
+
+One important part of cleaning the data was making sure the geographic identifiers were stored as character variables. Otherwise, counties with identifiers starting with zero could lose their leading zeros and fail to match when joining the datasets.
+
+For the Census data, I reshaped the dataset so that each county had one row containing its socioeconomic information.
+
+I calculated poverty rates by dividing the estimated population below the poverty threshold by the population for whom poverty status was determined.
+
+For educational attainment, I added together the estimates for adults with bachelor's, master's, professional, and doctoral degrees. I then divided this number by the estimated population aged 25 and older.
+
+Both variables were converted into percentages.
+
+My datasets contain both quantitative and categorical variables. Mortality rates, income, poverty, education, and population are quantitative, while sex, race and ethnicity, and geographic region are categorical.
+
+I used county FIPS codes to join the datasets and checked for duplicate identifiers and unmatched counties.
+
+I decided to use a left join because I did not want to lose mortality observations just because socioeconomic information was unavailable.
+
+## Geographic Scope
+
+```{r}
+#| label: tbl-scope
+#| tbl-cap: "Dataset size and missing mortality rates at different stages of preparation."
+
+read_table("scope_summary.csv") |>
+  transmute(
+    Dataset = dataset,
+    Records = scales::comma(records),
+    `Missing mortality` = scales::comma(missing_mortality),
+    `Missing (%)` = round(percent_missing, 1)
+  ) |>
+  kable()
+```
+
+As shown in @tbl-scope, the number of observations changed depending on which geographic areas were included.
+
+After restricting my analysis to the 50 states and the District of Columbia, I was left with 75,408 observations representing 3,142 counties and county equivalents.
+
+It is important to note that these observations do not represent 75,408 different counties. Each county has multiple observations because mortality rates are broken down by sex and race and ethnicity.
+
+When looking at overall mortality, I filtered the data so that both sex and race and ethnicity were categorized as Overall. This prevented counties from being counted multiple times.
+
+There were 3,129 counties with available overall mortality rates.
+
+For analyses involving socioeconomic variables, I removed missing values only when the variable was actually needed. This allowed me to keep as much usable mortality data as possible.
+
+## Geographic Matching Issues
+
+One issue I noticed after joining my datasets was that some geographic identifiers did not match.
+
+I looked into this further and found that Connecticut now uses nine planning regions as county equivalents instead of its eight historical counties. The geographic identifiers in my CDC data did not match these newer identifiers.
+
+I also found an unmatched historical geographic identifier in Alaska.
+
+I decided not to manually assign these locations to newer geographic areas because the boundaries are not necessarily the same. Doing so could result in counties being assigned incorrect socioeconomic information.
+
+Instead, I documented the unmatched locations and kept the original geographic identifiers.
+
+# Data Quality and Missing Data
+
+## Missing Mortality Rates by Race and Ethnicity
+
+**Guiding question: Are mortality rates more frequently missing for certain racial and ethnic groups?**
+
+One of the biggest issues I noticed in Progress Memo 1 was how much mortality data was missing.
+
+In my original dataset, approximately 55.5% of observations had missing mortality rates. This percentage changes slightly when I restrict the dataset to counties or exclude U.S. territories.
+
+I wanted to look into missingness further because I was curious whether certain populations were more affected than others.
+
+![Percentage of missing mortality estimates by race and ethnicity.](../figures/missing_by_race.png){#fig-missing-race width=95%}
+
+```{r}
+#| label: tbl-missing-race
+#| tbl-cap: "Missing county-level mortality estimates by race and ethnicity across sex categories."
+
+read_table("missing_by_race.csv") |>
+  transmute(
+    `Race and ethnicity` = race_ethnicity,
+    Observations = scales::comma(total_records),
+    Missing = scales::comma(missing_records),
+    `Missing (%)` = round(percent_missing, 1)
+  ) |>
+  kable()
+```
+
+As shown in @fig-missing-race and @tbl-missing-race, some racial and ethnic groups have considerably more missing mortality data than others.
+
+Native Hawaiian or Other Pacific Islander populations have missing mortality estimates for nearly all of their observations. Other groups, including American Indian or Alaska Native and Asian populations, also have large percentages of missing data.
+
+White populations and the overall population category have much more complete mortality data.
+
+This made me realize that directly comparing all racial and ethnic groups could be misleading because I would potentially be comparing completely different sets of counties.
+
+I kept this in mind when deciding how to approach my racial comparison later in the analysis.
+
+## Missing Data and Population Size
+
+**Guiding question: Are mortality estimates more frequently missing in smaller counties?**
+
+After seeing how much missingness differed across racial and ethnic groups, I wanted to see whether county population size was related to these differences.
+
+I divided counties into four approximately equal groups based on total population, from smallest to largest.
+
+![Missing mortality estimates by county population group and race and ethnicity.](../figures/missing_by_population.png){#fig-missing-population width=95%}
+
+As shown in @fig-missing-population, missing mortality estimates generally become less common as county population increases.
+
+This pattern is especially noticeable for Black and Asian populations.
+
+For Black populations, approximately four out of every five mortality observations are missing in the smallest population group. In the largest population group, fewer than one out of every ten observations are missing.
+
+What I found interesting was that having a larger population did not completely resolve the issue for every racial and ethnic group. Native Hawaiian or Other Pacific Islander populations still had high percentages of missing data even in larger counties.
+
+This suggests that total county population is related to data availability, but it does not explain all of the differences in missingness.
+
+## Missing Data Across Geographic Regions
+
+**Guiding question: Does the availability of mortality estimates differ depending on geographic region?**
+
+Since population size appeared to be related to missingness, I was also curious whether certain regions had more complete mortality data than others.
+
+![Missing mortality estimates across geographic regions and racial and ethnic groups.](../figures/missing_by_region.png){#fig-missing-region width=95%}
+
+As shown in @fig-missing-region, the availability of mortality estimates varies across geographic regions.
+
+For example, approximately 18.1% of Black mortality observations are missing in the South, compared with 63.4% in the Midwest and 64.9% in the West.
+
+I found this particularly important because it means that the counties available for my racial comparison may not be equally representative across regions.
+
+Looking at missing data before completing my other analyses helped me understand which comparisons I could reasonably make and which ones would require more caution.
+
+# Exploratory Data Analysis
+
+I wanted to first understand the distributions of my variables before looking at how they relate to one another.
+
+All mortality rates in the following analyses are measured in deaths per 100,000 population. Each county is weighted equally when calculating means, medians, and correlations.
+
+## Univariate Analysis: Heart Disease Mortality
+
+**Guiding question: How are heart disease mortality rates distributed across counties?**
+
+I wanted to start by seeing whether most counties had similar mortality rates or whether there were large differences between them.
+
+![Distribution of overall county-level heart disease mortality rates.](../figures/mortality_plot.png){#fig-mortality width=90%}
+
+```{r}
+#| label: tbl-mortality
+#| tbl-cap: "Summary statistics for overall county heart disease mortality rates."
+
+read_table("mortality_summary.csv") |>
+  transmute(
+    `Available counties` = available_rates,
+    Minimum = round(minimum, 1),
+    Q1 = round(q1, 1),
+    Median = round(median, 1),
+    Mean = round(mean, 1),
+    Q3 = round(q3, 1),
+    Maximum = round(maximum, 1)
+  ) |>
+  kable()
+```
+
+As shown in @fig-mortality, the distribution is right-skewed. Most counties are concentrated around the center of the distribution, but there are some counties with much higher mortality rates.
+
+According to @tbl-mortality, the median county mortality rate is 357.6 deaths per 100,000 population.
+
+The highest observed mortality rate is approximately 1,059.5 deaths per 100,000 population in Franklin Parish, Louisiana.
+
+I expected some variation between counties, but I was surprised by how large the difference was between counties with typical mortality rates and those with the highest rates.
+
+I decided to keep these extreme observations because having an unusually high mortality rate does not necessarily mean that the observation is incorrect.
+
+This made me curious about whether counties with higher mortality rates had certain geographic or socioeconomic characteristics in common.
+
+## Univariate Analysis: Median Household Income
+
+**Guiding question: How much does median household income vary across counties?**
+
+Before looking at the relationship between income and mortality, I wanted to see how much income itself varied across counties.
+
+![Distribution of county median household income.](../figures/income_histogram.png){#fig-income-distribution width=90%}
+
+As shown in @fig-income-distribution, there is a wide range of median household incomes across counties.
+
+The distribution is right-skewed, with some counties having considerably higher household incomes than most other counties.
+
+Given how much income varies across counties, I wanted to see whether there was a similar pattern in their mortality rates.
+
+# Geographic Differences in Mortality
+
+## Mapping Heart Disease Mortality
+
+**Guiding question: Are counties with higher mortality rates concentrated in certain parts of the United States?**
+
+In Progress Memo 2, I found that the South had the highest median mortality rate and the West had the lowest.
+
+However, dividing the country into four regions did not allow me to see where the differences were occurring within each region.
+
+I decided to create a county-level map to look into this further.
+
+![Overall heart disease mortality rates across counties in the contiguous United States.](../figures/mortality_map.png){#fig-mortality-map width=100%}
+
+As shown in @fig-mortality-map, counties with higher mortality rates appear to be concentrated across parts of the South.
+
+Many counties in the West have comparatively lower mortality rates.
+
+What I found interesting was that neighboring counties often appeared to have similar mortality rates. This was something I could not see as clearly when looking at the distribution of mortality rates alone.
+
+There are also counties that do not follow the general pattern of their surrounding area.
+
+Although the map shows geographic patterns, I did not perform a statistical test to determine whether the mortality rates are spatially clustered.
+
+## Bivariate Analysis: Geographic Region and Mortality
+
+**Guiding question: How large are the differences in mortality across geographic regions?**
+
+After looking at the county-level map, I wanted to compare mortality across the four Census regions.
+
+![Distribution of county-level heart disease mortality rates across geographic regions.](../figures/region_plot.png){#fig-region width=90%}
+
+```{r}
+#| label: tbl-region
+#| tbl-cap: "County-level heart disease mortality summary statistics by geographic region."
+
+read_table("region_summary.csv") |>
+  transmute(
+    Region = region,
+    `Number of counties` = scales::comma(counties),
+    `Median mortality rate` = round(median_rate, 1),
+    `Mean mortality rate` = round(mean_rate, 1)
+  ) |>
+  kable()
+```
+
+As shown in @fig-region and @tbl-region, the South has the highest median mortality rate at approximately 409 deaths per 100,000 population, while the West has the lowest at approximately 292.
+
+This is a difference of about 117 deaths per 100,000 population.
+
+The Midwest and Northeast fall somewhere in between.
+
+Although the South generally has higher mortality rates, there is still a considerable amount of variation within each region.
+
+Since my earlier analysis showed a relationship between household income and mortality, I wanted to see whether socioeconomic differences could help explain some of this regional variation.
+
+# Socioeconomic Conditions and Mortality
+
+## Bivariate Analysis: Household Income and Mortality
+
+**Guiding question: Do counties with lower median household incomes experience higher heart disease mortality rates?**
+
+I expected lower-income counties to have higher mortality rates because income can be related to things like healthcare access, access to nutritious food, and other resources that affect health.
+
+To look at this relationship, I divided counties into four approximately equal groups based on median household income, ordered from lowest to highest.
+
+![Heart disease mortality across four county income groups.](../figures/income_plot.png){#fig-income width=90%}
+
+```{r}
+#| label: tbl-income
+#| tbl-cap: "Heart disease mortality summary statistics across county income groups."
+
+read_table("income_mortality_summary.csv") |>
+  transmute(
+    `Income group` = income_group,
+    `Number of counties` = counties,
+    `Median mortality rate` = round(median_rate, 1),
+    `Mean mortality rate` = round(mean_rate, 1)
+  ) |>
+  kable()
+```
+
+As shown in @fig-income, mortality rates generally decrease as county income increases.
+
+According to @tbl-income, the lowest-income group has a median mortality rate of approximately 435.9 deaths per 100,000 population, compared with 296.6 in the highest-income group.
+
+This is a difference of approximately 139 deaths per 100,000 population.
+
+What I found most interesting was that the difference was not limited to the lowest and highest income groups. Median mortality generally decreased with each increase in income group.
+
+This is consistent with what I found in Progress Memo 2.
+
+However, I cannot conclude that lower income directly causes higher mortality since there could be other factors contributing to this relationship.
+
+## Bivariate Analysis: Poverty and Mortality
+
+**Guiding question: Do counties with higher poverty rates also have higher heart disease mortality rates?**
+
+After looking at household income, I wanted to see whether I would find a similar relationship when looking at poverty.
+
+I thought this would be interesting because median household income does not necessarily tell us how many people in a county are struggling financially.
+
+![Relationship between county poverty rates and heart disease mortality.](../figures/poverty_mortality.png){#fig-poverty width=90%}
+
+As shown in @fig-poverty, counties with higher poverty rates generally have higher mortality rates.
+
+However, there is still a large amount of variation between counties with similar poverty rates.
+
+Some counties with relatively high poverty rates have lower mortality rates than I would have expected based on the overall relationship.
+
+This made me curious about whether other socioeconomic characteristics could help explain some of these differences.
+
+## Bivariate Analysis: Educational Attainment and Mortality
+
+**Guiding question: Do counties with higher levels of educational attainment have lower mortality rates?**
+
+For this analysis, I wanted to see whether the percentage of adults with a bachelor's degree or higher was associated with heart disease mortality.
+
+I included education because it may be related to employment opportunities, income, and access to resources that affect health.
+
+![Relationship between educational attainment and heart disease mortality.](../figures/education_mortality.png){#fig-education width=90%}
+
+As shown in @fig-education, mortality rates generally decrease as educational attainment increases.
+
+Counties with lower percentages of college-educated adults tend to have higher mortality rates.
+
+I found this relationship interesting because it appeared to be fairly similar to the relationship I observed between income and mortality.
+
+However, income and education may also be related to one another. Because of this, I cannot assume that the relationship between education and mortality is independent of income or other socioeconomic conditions.
+
+## Comparing the Three Socioeconomic Variables
+
+**Guiding question: Which socioeconomic variable has the strongest linear relationship with mortality?**
+
+After looking at income, poverty, and educational attainment separately, I wanted to compare the strength of their relationships with mortality.
+
+I calculated Pearson correlation coefficients to measure the direction and strength of each linear relationship.
+
+I also wanted to make sure that I was comparing the variables using the same set of counties. To do this, I restricted the comparison to counties with available mortality rates and all three socioeconomic variables.
+
+This left me with 3,128 counties.
+
+```{r}
+#| label: tbl-correlations
+#| tbl-cap: "Pearson correlations between socioeconomic variables and mortality across complete-case counties."
+
+read_table("complete_case_correlations.csv") |>
+  mutate(
+    variable = recode(
+      variable,
+      median_income = "Median household income",
+      poverty_rate = "Poverty rate",
+      education_rate = "Educational attainment"
+    )
+  ) |>
+  arrange(desc(abs(correlation))) |>
+  transmute(
+    Variable = variable,
+    `Number of counties` = scales::comma(counties),
+    Correlation = round(correlation, 3)
+  ) |>
+  kable()
+```
+
+According to @tbl-correlations, median household income has the strongest observed linear relationship with mortality, with a correlation of approximately -0.577.
+
+Educational attainment has a correlation of approximately -0.554, while poverty has a correlation of approximately 0.509.
+
+The negative correlations for income and education mean that mortality generally decreases as these variables increase. The positive correlation for poverty means that mortality generally increases as poverty increases.
+
+What I found interesting was how close the correlations for income and education were to one another.
+
+Although income has the strongest linear relationship in this comparison, this does not necessarily mean that income is the most important factor affecting mortality.
+
+These correlations look at each variable separately and do not account for how the socioeconomic variables may be related to one another.
+
+# Multivariate Analysis: Socioeconomic Conditions and Geography
+
+## Mapping Income and Poverty
+
+**Guiding question: Do counties with higher mortality rates also appear to have lower incomes or higher poverty rates?**
+
+After creating my mortality map, I wanted to see whether the geographic patterns I observed were also visible in the socioeconomic data.
+
+![Median household income across counties in the contiguous United States.](../figures/income_map.png){#fig-income-map width=100%}
+
+![Poverty rates across counties in the contiguous United States.](../figures/poverty_map.png){#fig-poverty-map width=100%}
+
+When comparing @fig-income-map and @fig-poverty-map with @fig-mortality-map, some similarities become noticeable.
+
+Parts of the South that have higher mortality rates also appear to have lower household incomes or higher poverty rates.
+
+However, the maps do not completely follow the same pattern.
+
+There are counties with similar income or poverty levels that have noticeably different mortality rates.
+
+This made me wonder whether the relationship between socioeconomic conditions and mortality was different depending on which region a county was located in.
+
+## Household Income and Mortality Within Regions
+
+**Guiding question: Does the relationship between household income and mortality remain similar within each geographic region?**
+
+Since the South had both higher mortality rates and areas with lower household incomes, I wanted to see whether the national relationship between income and mortality was mainly being driven by differences between regions.
+
+To look into this, I compared mortality across the four income groups separately within each region.
+
+I used the same national income group boundaries so that counties in different regions could be compared using consistent income categories.
+
+![Heart disease mortality across income groups within each geographic region.](../figures/income_by_region.png){#fig-income-region width=100%}
+
+```{r}
+#| label: tbl-income-region
+#| tbl-cap: "Median mortality rates across income groups and geographic regions."
+
+read_table("income_region_summary.csv") |>
+  transmute(
+    Region = region,
+    `Income group` = income_group,
+    `Number of counties` = counties,
+    `Median mortality rate` = round(median_mortality, 1),
+    Note = replace_na(sample_note, "")
+  ) |>
+  kable()
+```
+
+As shown in @fig-income-region and @tbl-income-region, mortality generally decreases as household income increases within each region.
+
+In the South, median mortality decreases from approximately 457 deaths per 100,000 population in the lowest income group to approximately 312 in the highest income group.
+
+The Midwest shows a similar pattern, decreasing from approximately 414 to 307.
+
+What I found most interesting was that the South continued to have higher median mortality than the West even when comparing counties belonging to the same income group.
+
+This suggests that differences in household income alone do not explain all of the regional differences in mortality.
+
+I also noticed that some income groups contained considerably fewer counties than others.
+
+For example, the lowest income group in the Northeast contains very few counties. I would not want to draw the same level of conclusions from this group as I would from a group containing hundreds of counties.
+
+For this reason, I flagged groups containing fewer than ten counties.
+
+## Comparing Socioeconomic Correlations Across Regions
+
+**Guiding question: Are socioeconomic variables more strongly associated with mortality in certain regions?**
+
+After comparing income groups across regions, I wanted to see whether the strength of the relationships between income, poverty, education, and mortality also differed geographically.
+
+```{r}
+#| label: tbl-regional-correlations
+#| tbl-cap: "Pearson correlations between socioeconomic variables and mortality within geographic regions."
+
+read_table("regional_correlations.csv") |>
+  mutate(
+    variable = recode(
+      variable,
+      median_income = "Income",
+      poverty_rate = "Poverty",
+      education_rate = "Education"
+    ),
+    correlation = round(correlation, 3)
+  ) |>
+  select(region, variable, correlation) |>
+  pivot_wider(
+    names_from = variable,
+    values_from = correlation
+  ) |>
+  rename(Region = region) |>
+  kable()
+```
+
+As shown in @tbl-regional-correlations, income and educational attainment are negatively associated with mortality across the four regions, while poverty is positively associated with mortality.
+
+However, the strength of these relationships varies between regions.
+
+For example, the relationship between educational attainment and mortality is stronger in the Northeast than in the Midwest.
+
+This was interesting to me because the national correlations alone did not show these differences.
+
+It also made me realize that the relationship between socioeconomic conditions and mortality may not be equally strong everywhere.
+
+# Multivariate Analysis: Poverty and Educational Attainment
+
+## Looking at Poverty and Education Together
+
+**Guiding question: Do counties with both high poverty and low educational attainment experience particularly high mortality rates?**
+
+When looking at poverty and education separately, I noticed that counties with similar poverty rates sometimes had very different mortality rates.
+
+I wanted to see whether looking at educational attainment alongside poverty could help explain some of this variation.
+
+I divided counties into four poverty groups and four educational attainment groups. I then calculated the median mortality rate for each combination.
+
+![Median heart disease mortality across combinations of poverty and educational attainment groups.](../figures/combined_disadvantage.png){#fig-disadvantage width=100%}
+
+```{r}
+#| label: tbl-disadvantage
+#| tbl-cap: "Median mortality rates and county counts across poverty and education groups."
+
+read_table("combined_disadvantage.csv") |>
+  transmute(
+    `Poverty group` = poverty_group,
+    `Education group` = education_group,
+    `Number of counties` = counties,
+    `Median mortality rate` = round(median_mortality, 1)
+  ) |>
+  kable()
+```
+
+As shown in @fig-disadvantage and @tbl-disadvantage, counties with both high poverty and low educational attainment have particularly high mortality rates.
+
+The highest poverty and lowest education group has a median mortality rate of approximately 455 deaths per 100,000 population.
+
+In comparison, the lowest poverty and highest education group has a median mortality rate of approximately 284.
+
+This is a difference of about 171 deaths per 100,000 population.
+
+I expected counties with high poverty and low educational attainment to have higher mortality rates. However, what I found more interesting was how much mortality varied among counties within the same poverty group.
+
+Counties in the highest poverty group with higher educational attainment generally had lower mortality rates than those with lower educational attainment.
+
+This suggests that looking at poverty alone does not show the full relationship between socioeconomic conditions and mortality.
+
+## Investigating an Unexpected Finding
+
+One thing that stood out to me was that there were counties belonging to both the highest poverty group and the highest educational attainment group.
+
+I initially expected counties with higher educational attainment to generally have lower poverty rates.
+
+I wanted to see which counties belonged to this combination and whether they had anything in common.
+
+```{r}
+#| label: tbl-unexpected
+#| tbl-cap: "Selected counties belonging to the highest poverty and educational attainment groups."
+
+read_table("high_poverty_education.csv") |>
+  arrange(desc(education_rate)) |>
+  slice_head(n = 8) |>
+  transmute(
+    County = location,
+    State = state,
+    `Poverty (%)` = round(poverty_rate, 1),
+    `Education (%)` = round(education_rate, 1),
+    `Mortality rate` = round(mortality_rate, 1)
+  ) |>
+  kable()
+```
+
+When looking at the counties in @tbl-unexpected, I noticed that several were home to major universities.
+
+Some examples include Charlottesville City in Virginia, Story County in Iowa, Benton County in Oregon, and Whitman County in Washington.
+
+This made me wonder whether the presence of universities could help explain why some counties have both high poverty rates and high educational attainment.
+
+For example, college students may have relatively low incomes while living in communities that also have large numbers of college-educated adults.
+
+However, I do not have information about student enrollment or individual income in my dataset. Because of this, I cannot determine whether universities are actually responsible for this pattern.
+
+I thought this was worth looking into because it showed me that an unexpected combination of variables does not necessarily mean that something is wrong with the data.
+
+# Demographic Differences in Mortality
+
+## Bivariate Analysis: Sex and Heart Disease Mortality
+
+**Guiding question: How do heart disease mortality rates differ between male and female populations within the same counties?**
+
+In Progress Memo 2, I found that male populations generally had higher mortality rates than female populations.
+
+For my final analysis, I wanted to look at this comparison more closely by only including counties that had mortality estimates available for both males and females.
+
+This allowed me to compare the two populations across the same set of counties.
+
+I also filtered for the overall race and ethnicity category so that counties would not be counted multiple times across racial and ethnic groups.
+
+![Distribution of male and female heart disease mortality rates across matched counties.](../figures/sex_plot.png){#fig-sex width=90%}
+
+```{r}
+#| label: tbl-sex
+#| tbl-cap: "County-level mortality summary statistics for males and females across matched counties."
+
+read_table("sex_summary.csv") |>
+  transmute(
+    Sex = sex,
+    `Number of counties` = scales::comma(counties),
+    `Median mortality rate` = round(median_rate, 1),
+    `Mean mortality rate` = round(mean_rate, 1)
+  ) |>
+  kable()
+```
+
+As shown in @fig-sex and @tbl-sex, male populations generally have much higher heart disease mortality rates than female populations.
+
+Across the matched counties, the median male mortality rate is approximately 449 deaths per 100,000 population, compared with approximately 279 for females.
+
+I also calculated the difference between male and female mortality within each county.
+
+The median within-county difference is approximately 168 deaths per 100,000 population.
+
+What surprised me most was how consistent the direction of this difference was. Male mortality exceeds female mortality in approximately 99.8% of the matched counties.
+
+I expected males to have higher mortality rates overall, but I did not expect this pattern to be present in nearly every county.
+
+## Mapping Mortality Differences by Sex
+
+**Guiding question: Are larger differences between male and female mortality concentrated in certain geographic areas?**
+
+After finding that male mortality was higher in nearly every matched county, I wanted to see whether the size of this difference varied geographically.
+
+![Differences between male and female heart disease mortality across counties.](../figures/sex_gap_map.png){#fig-sex-map width=100%}
+
+As shown in @fig-sex-map, the size of the male-female mortality difference varies considerably across counties.
+
+Although the direction of the difference is consistent, some counties have much larger differences than others.
+
+This made me curious about whether household income was related not only to overall mortality but also to the size of the difference between males and females.
+
+## Multivariate Analysis: Sex, Income, and Geographic Region
+
+**Guiding question: Does the difference between male and female mortality change across income groups and geographic regions?**
+
+To look into this question, I calculated the male-female mortality difference for each matched county and compared these differences across income groups within each region.
+
+![Male-female mortality differences across income groups and geographic regions.](../figures/sex_gap_income.png){#fig-sex-income width=100%}
+
+As shown in @fig-sex-income, the median difference between male and female mortality generally decreases as household income increases.
+
+For example, in the South, the median difference decreases from approximately 210 deaths per 100,000 population in the lowest income group to approximately 148 in the highest income group.
+
+The Midwest shows a similar pattern.
+
+What I found interesting was that the income relationship I observed earlier was also visible when looking at differences between males and females.
+
+However, this does not mean that higher income directly reduces the difference between male and female mortality.
+
+There could be other characteristics associated with both household income and mortality that I have not included in my analysis.
+
+## Bivariate Analysis: Race and Ethnicity and Heart Disease Mortality
+
+**Guiding question: How do heart disease mortality rates differ between Black and White populations within the same counties?**
+
+After looking at the missing data, I realized that comparing racial and ethnic groups using all available observations would not necessarily be a fair comparison.
+
+Some groups had mortality estimates available for far fewer counties than others.
+
+To address this, I focused on overall-sex observations from counties that had available mortality rates for both Black and White populations.
+
+This allowed me to compare the two populations across the same geographic locations.
+
+![Heart disease mortality among Black and White populations across matched counties.](../figures/race_plot.png){#fig-race width=90%}
+
+```{r}
+#| label: tbl-race
+#| tbl-cap: "Mortality summary statistics for Black and White populations across matched counties."
+
+read_table("race_summary.csv") |>
+  transmute(
+    Race = race_ethnicity,
+    `Number of counties` = scales::comma(counties),
+    `Median mortality rate` = round(median_rate, 1),
+    `Mean mortality rate` = round(mean_rate, 1)
+  ) |>
+  kable()
+```
+
+As shown in @fig-race and @tbl-race, mortality rates among Black populations are generally higher than those among White populations across the matched counties.
+
+The median mortality rate among Black populations is approximately 444 deaths per 100,000 population, compared with approximately 380 among White populations.
+
+I also calculated the difference between Black and White mortality within each county.
+
+The median within-county difference is approximately 55 deaths per 100,000 population.
+
+Black mortality exceeds White mortality in approximately 76% of matched counties.
+
+What I found interesting was that this pattern was less consistent than the difference between males and females.
+
+Although Black populations generally had higher mortality rates, there were also counties where White populations had higher mortality rates.
+
+## Multivariate Analysis: Race, Income, and Geographic Region
+
+**Guiding question: Does the difference between Black and White mortality decrease as household income increases?**
+
+Since I found that the difference between male and female mortality generally decreased across income groups, I wanted to see whether the same pattern would be present in my racial comparison.
+
+I calculated the difference between Black and White mortality within each matched county and compared these differences across income groups and geographic regions.
+
+![Black-White mortality differences across income groups and geographic regions.](../figures/race_gap_income.png){#fig-race-income width=100%}
+
+As shown in @fig-race-income, the relationship between household income and the Black-White mortality difference is not as consistent as the relationship I found for sex.
+
+For example, in the Midwest, some higher-income groups have larger median racial mortality differences than lower-income groups.
+
+Other regions show different patterns.
+
+I originally thought that the difference between Black and White mortality might decrease as county household income increased. However, the results did not show a consistent pattern across regions.
+
+One important limitation is that the household income variable represents the entire county rather than individual racial and ethnic groups.
+
+A county having a higher median household income does not necessarily mean that Black and White residents within that county have similar incomes or access to resources.
+
+Some combinations of income group and region also contain very few matched counties. I flagged these smaller groups because their medians could be heavily affected by individual counties.
+
+## Comparing Counties With and Without Matched Race Data
+
+**Guiding question: Are the counties included in my racial comparison different from the counties that were excluded?**
+
+One concern I had in Progress Memo 2 was that counties with available Black and White mortality estimates might be different from counties missing one or both estimates.
+
+I wanted to look into this further rather than simply assuming that the matched counties represented all U.S. counties.
+
+```{r}
+#| label: tbl-race-coverage
+#| tbl-cap: "Comparison of counties with and without both Black and White mortality estimates."
+
+read_table("race_coverage.csv") |>
+  transmute(
+    `Data availability` = matched_race_data,
+    `Number of counties` = scales::comma(counties),
+    `Median population` = scales::comma(round(median_population)),
+    `Median income` = scales::dollar(round(median_income)),
+    `Median mortality rate` = round(median_mortality, 1)
+  ) |>
+  kable()
+```
+
+As shown in @tbl-race-coverage, counties with both Black and White mortality estimates available generally have larger populations than counties missing one or both estimates.
+
+The matched counties also have higher median overall mortality rates.
+
+This was consistent with what I found earlier when looking at missingness and population size.
+
+It also showed me that matching counties improves the comparison between Black and White populations, but it does not completely resolve the issue of missing data.
+
+Because of this, I cannot assume that the results of my racial comparison represent every county in the United States.
+
+# Limitations
+
+Although I was able to identify several interesting relationships throughout this project, there are some limitations that are important to keep in mind.
+
+**County-level data**
+
+My analysis uses county-level socioeconomic and mortality information rather than individual-level data.
+
+For example, finding that counties with lower household incomes have higher mortality rates does not necessarily mean that the individuals experiencing higher mortality are the individuals with lower incomes.
+
+Making this assumption would be an ecological fallacy.
+
+**Missing mortality data**
+
+One of the biggest limitations of my dataset is how much mortality data is missing.
+
+Missingness is especially common among certain racial and ethnic groups and in smaller counties. This limited the demographic comparisons I was able to make.
+
+Even when matching counties, the counties included in my comparisons may differ from those that were excluded.
+
+**Geographic differences between datasets**
+
+Some historical county identifiers in the CDC dataset did not match the newer Census geographic identifiers.
+
+I decided not to force these locations to match because doing so could introduce incorrect information into my analysis.
+
+**Equal county weighting**
+
+Each county contributes equally to my means, medians, and correlations regardless of its population size.
+
+Because of this, my results describe differences across counties rather than the average mortality rate experienced by individual U.S. residents.
+
+**Uncertainty in estimates**
+
+The Census socioeconomic variables are estimates, and the CDC county mortality rates are spatially smoothed.
+
+I did not incorporate margins of error or uncertainty intervals into my comparisons.
+
+Some counties with extreme values or small populations may therefore require additional investigation.
+
+**Small comparison groups**
+
+Some combinations of income, geographic region, and demographic characteristics contain very few counties.
+
+I flagged groups with fewer than ten counties because I did not want to draw broad conclusions from results that could be strongly affected by only a few observations.
+
+**Relationships between socioeconomic variables**
+
+Income, poverty, and educational attainment may be related to one another.
+
+Although I looked at these variables separately and together, my analysis does not determine the independent effect of each variable on mortality.
+
+**Time period**
+
+The mortality data cover 2022–2024, while the Census socioeconomic estimates cover 2020–2024.
+
+I did not look at how mortality or socioeconomic conditions changed over time.
+
+**Association and causation**
+
+My project is an exploratory data analysis.
+
+Although I found several relationships between socioeconomic conditions and mortality, I cannot conclude that one variable directly causes changes in another.
+
+There could be other factors, such as healthcare access, rurality, health behaviors, and existing medical conditions, that contribute to the relationships I observed.
+
+# Conclusion
+
+When I first started this project, I wanted to see how heart disease mortality differed across populations and geographic areas in the United States.
+
+After adding household income in Progress Memo 2, I found that counties with lower incomes generally had higher mortality rates. This made me curious about whether other socioeconomic variables could help explain some of the differences I was seeing.
+
+For my final project, I expanded the analysis to include poverty, educational attainment, population size, and geographic boundaries.
+
+One of my main findings was that income and educational attainment were negatively associated with mortality, while poverty was positively associated with mortality.
+
+Among counties with complete socioeconomic information, household income had the strongest observed linear relationship with mortality, although educational attainment had a very similar correlation.
+
+I also found that the South continued to have higher mortality rates than the West even when comparing counties belonging to the same income group.
+
+This was particularly interesting to me because it suggests that household income alone does not explain all of the differences between regions.
+
+Looking at poverty and educational attainment together also helped me understand why counties with similar poverty rates might have different mortality rates.
+
+Counties with both high poverty and low educational attainment had particularly high mortality rates. However, counties with high poverty and higher educational attainment generally had lower mortality rates than I initially expected.
+
+Another interesting finding was that the relationship between income and demographic mortality differences was not the same for both of my demographic comparisons.
+
+The difference between male and female mortality generally decreased as household income increased, while the difference between Black and White mortality did not follow a consistent pattern across income groups and regions.
+
+One part of this project that became more important than I originally anticipated was looking at missing data.
+
+I initially viewed missing values as something I needed to remove before completing my analysis. However, after looking at missingness by race and ethnicity, population size, and geographic region, I realized that missing data could also tell me something about the limitations of my comparisons.
+
+Overall, adding the Census and geographic data allowed me to ask questions that I would not have been able to answer using my original dataset alone.
+
+If I were to continue this project, I would be interested in adding information about healthcare access, rurality, and health behaviors. I would also want to look at mortality over a longer period of time to see whether the geographic and demographic differences I observed have increased or decreased.
+
+# Generative AI Disclosure
+
+Throughout this project, I used ChatGPT to help me understand R functions, troubleshoot errors, organize my analysis, and explore different ways of visualizing my data.
+
+I also used it to help review my interpretations, improve the organization of my report, and identify potential limitations in my analysis.
+
+I ran the R scripts in RStudio and used the resulting figures and summary tables to guide the findings discussed throughout this report.
+
+# References
+
+Centers for Disease Control and Prevention. (2026). *Heart Disease Mortality Data Among US Adults (35+) by State/Territory and County*. Accessed November 29, 2026.
+
+<https://data.cdc.gov/Heart-Disease-Stroke-Prevention/Heart-Disease-Mortality-Data-Among-US-Adults-35-by/mri7-5jtw/about_data>
+
+U.S. Census Bureau. (2025). *American Community Survey, 2020–2024 Five-Year Estimates*. Additional socioeconomic variables retrieved through the Census API on December 8, 2026.
+
+<https://www.census.gov/programs-surveys/acs>
+
+U.S. Census Bureau. *2024 Cartographic Boundary Files*. Retrieved using the tigris package on December 8, 2026.
+
+<https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html>
+
+U.S. Census Bureau. *County and County Equivalent Changes*.
+
+<https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html>
+
+Wickham, H., Çetinkaya-Rundel, M., & Grolemund, G. (2023). *R for Data Science* (2nd ed.).
+
+<https://r4ds.hadley.nz/>
+
+Walker, K. *tidycensus: Load US Census Boundary and Attribute Data as tidyverse and sf-Ready Data Frames*.
+
+<https://walker-data.com/tidycensus/>
+
+Walker, K. *tigris: Load Census TIGER/Line Shapefiles*.
+
+<https://github.com/walkerke/tigris>
+
+# Appendix
+
+## Geographic Coverage
+
+```{r}
+#| label: tbl-map-coverage
+#| tbl-cap: "Geographic coverage of the contiguous United States maps."
+
+read_table("map_coverage.csv") |>
+  transmute(
+    `County boundaries` = geographic_counties,
+    `Mortality available` = available_mortality,
+    `Mortality missing` = missing_mortality,
+    `Income available` = available_income,
+    `Poverty available` = available_poverty,
+    `Education available` = available_education
+  ) |>
+  kable()
+```
+
+The number of counties included in my maps differs from the number included in my other analyses because the maps exclude Alaska and Hawaii and use the 2024 Census geographic boundaries.
+
+## Income Group Boundaries
+
+```{r}
+#| label: tbl-income-boundaries
+#| tbl-cap: "County income group boundaries before excluding missing mortality estimates."
+
+read_table("income_quartiles.csv") |>
+  transmute(
+    `Income group` = income_group,
+    `Number of counties` = counties,
+    `Minimum income` = scales::dollar(minimum_income),
+    `Maximum income` = scales::dollar(maximum_income)
+  ) |>
+  kable()
+```
+
+I included @tbl-income-boundaries to show how the four income groups were defined.
+
+The number of counties in these groups may differ slightly from the number used in my mortality comparisons because some counties have income estimates but missing mortality estimates.
+
+## Counties With the Highest Mortality Rates
+
+```{r}
+#| label: tbl-highest
+#| tbl-cap: "Ten counties with the highest observed overall heart disease mortality rates."
+
+read_table("highest_mortality.csv") |>
+  transmute(
+    County = location,
+    State = state,
+    `Mortality rate` = round(mortality_rate, 1),
+    Population = scales::comma(total_population)
+  ) |>
+  kable()
+```
+
+I wanted to look more closely at the counties with the highest mortality rates because some of their values were considerably higher than the rest of the distribution.
+
+I kept these observations in my analysis because I did not have enough evidence to conclude that they were incorrect.
+
+However, the population sizes and uncertainty associated with these estimates should be considered when interpreting them.
+
+## Summary of Within-County Demographic Differences
+
+```{r}
+#| label: tbl-gaps
+#| tbl-cap: "Summary statistics for within-county demographic mortality differences."
+
+read_table("demographic_gap_summary.csv") |>
+  transmute(
+    Comparison = comparison,
+    `Matched counties` = scales::comma(matched_counties),
+    `Median difference` = round(median, 1),
+    `Mean difference` = round(mean, 1),
+    `Positive difference (%)` = round(percent_positive, 1)
+  ) |>
+  kable()
+```
+
+The differences in @tbl-gaps were calculated within each matched county rather than by subtracting the overall group medians.
+
+A positive difference means that the first demographic group has a higher mortality rate than the second group.
