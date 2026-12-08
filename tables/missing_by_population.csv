@@ -1,0 +1,33 @@
+population_group,race_ethnicity,total_records,percent_missing
+Q1: Smallest,American Indian or Alaska Native,2352,89.96598639455783
+Q1: Smallest,Asian,2352,99.36224489795919
+Q1: Smallest,Black,2352,79.08163265306123
+Q1: Smallest,Hispanic,2352,78.69897959183673
+Q1: Smallest,More than one race,2352,98.25680272108843
+Q1: Smallest,Native Hawaiian or Other Pacific Islander,2352,100
+Q1: Smallest,Overall,2352,0.8078231292517007
+Q1: Smallest,White,2352,1.8282312925170068
+Q2,American Indian or Alaska Native,2349,89.35717326521925
+Q2,Asian,2349,93.44401873137505
+Q2,Black,2349,43.97616006811409
+Q2,Hispanic,2349,71.69008088548318
+Q2,More than one race,2349,95.82801191996595
+Q2,Native Hawaiian or Other Pacific Islander,2349,99.87228607918263
+Q2,Overall,2349,0
+Q2,White,2349,0.08514261387824607
+Q3,American Indian or Alaska Native,2349,84.37633035334184
+Q3,Asian,2349,77.2669220945083
+Q3,Black,2349,30.18305661983823
+Q3,Hispanic,2349,52.27756492124308
+Q3,More than one race,2349,92.29459344401873
+Q3,Native Hawaiian or Other Pacific Islander,2349,98.93571732652192
+Q3,Overall,2349,0
+Q3,White,2349,0
+Q4: Largest,American Indian or Alaska Native,2349,75.22349936143038
+Q4: Largest,Asian,2349,29.544487015751386
+Q4: Largest,Black,2349,8.343976160068115
+Q4: Largest,Hispanic,2349,14.559386973180077
+Q4: Largest,More than one race,2349,63.04810557684121
+Q4: Largest,Native Hawaiian or Other Pacific Islander,2349,92.4223073648361
+Q4: Largest,Overall,2349,0
+Q4: Largest,White,2349,0

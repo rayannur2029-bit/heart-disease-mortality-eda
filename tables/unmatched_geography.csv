@@ -1,0 +1,10 @@
+location_id,location,state,region,mortality_rate,median_income,total_population,poverty_rate,education_rate
+02261,Valdez-Cordova,AK,West,NA,NA,NA,NA,NA
+09001,Fairfield County,CT,Northeast,NA,NA,NA,NA,NA
+09003,Hartford County,CT,Northeast,NA,NA,NA,NA,NA
+09005,Litchfield County,CT,Northeast,NA,NA,NA,NA,NA
+09007,Middlesex County,CT,Northeast,NA,NA,NA,NA,NA
+09009,New Haven County,CT,Northeast,NA,NA,NA,NA,NA
+09011,New London County,CT,Northeast,NA,NA,NA,NA,NA
+09013,Tolland County,CT,Northeast,NA,NA,NA,NA,NA
+09015,Windham County,CT,Northeast,NA,NA,NA,NA,NA

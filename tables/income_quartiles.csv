@@ -1,0 +1,5 @@
+income_group,counties,minimum_income,maximum_income
+Lowest,783,22188,56693
+Lower-middle,785,56700,65625
+Upper-middle,781,65645,75733
+Highest,783,75736,181765

@@ -1,0 +1,4 @@
+dataset,records,missing_mortality,percent_missing
+Original CDC dataset,78792,43726,55.49548177479947
+All county records including territories,77424,43365,56.009764414135155
+Primary analysis: 50 states and DC,75408,41592,55.155951623169955

@@ -1,0 +1,5 @@
+population_group,counties,minimum_population,maximum_population
+Q1: Smallest,784,33,10790
+Q2,783,10810,25860
+Q3,783,25865,68314
+Q4: Largest,783,68599,9808667

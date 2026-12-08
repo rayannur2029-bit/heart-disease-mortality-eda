@@ -1,0 +1,4 @@
+variable,counties,correlation
+education_rate,3128,-0.5536589538445414
+median_income,3128,-0.5765753706580977
+poverty_rate,3128,0.5086940198269614

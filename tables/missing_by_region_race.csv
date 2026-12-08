@@ -1,0 +1,33 @@
+region,race_ethnicity,total_records,percent_missing
+Midwest,American Indian or Alaska Native,3165,89.66824644549763
+Midwest,Asian,3165,83.28593996840442
+Midwest,Black,3165,63.41232227488152
+Midwest,Hispanic,3165,72.70142180094787
+Midwest,More than one race,3165,93.74407582938389
+Midwest,Native Hawaiian or Other Pacific Islander,3165,99.96840442338073
+Midwest,Overall,3165,0
+Midwest,White,3165,0.0631911532385466
+Northeast,American Indian or Alaska Native,651,90.01536098310292
+Northeast,Asian,651,46.85099846390169
+Northeast,Black,651,26.42089093701997
+Northeast,Hispanic,651,38.095238095238095
+Northeast,More than one race,651,78.03379416282642
+Northeast,Native Hawaiian or Other Pacific Islander,651,100
+Northeast,Overall,651,3.686635944700461
+Northeast,White,651,3.686635944700461
+South,American Indian or Alaska Native,4266,90.76418190342241
+South,Asian,4266,76.23066104078762
+South,Black,4266,18.143459915611814
+South,Hispanic,4266,50
+South,More than one race,4266,90.34224097515236
+South,Native Hawaiian or Other Pacific Islander,4266,99.67182372245664
+South,Overall,4266,0.09376465072667604
+South,White,4266,0.1875293014533521
+West,American Indian or Alaska Native,1344,51.711309523809526
+West,Asian,1344,65.10416666666666
+West,Black,1344,64.88095238095238
+West,Hispanic,1344,33.482142857142854
+West,More than one race,1344,67.63392857142857
+West,Native Hawaiian or Other Pacific Islander,1344,85.78869047619048
+West,Overall,1344,1.3392857142857142
+West,White,1344,2.8273809523809526

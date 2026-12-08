@@ -1,0 +1,17 @@
+region,income_group,counties,median_mortality,mean_mortality,sample_note
+Midwest,Lowest,125,413.7,413.72,
+Midwest,Lower-middle,297,367.7,367.2579124579125,
+Midwest,Upper-middle,380,336.85,334.5921052631579,
+Midwest,Highest,253,306.8,309.6256916996047,
+Northeast,Lowest,4,364.9,367.75,Small sample: fewer than 10
+Northeast,Lower-middle,46,353.35,354.95,
+Northeast,Upper-middle,58,324.70000000000005,333.2793103448276,
+Northeast,Highest,101,284.3,286.1108910891089,
+South,Lowest,587,457.1,469.5120954003407,
+South,Lower-middle,353,414.1,422.6314447592068,
+South,Upper-middle,229,386.5,386.7262008733625,
+South,Highest,252,312.25,316.0575396825397,
+West,Lowest,66,323.04999999999995,322.33484848484846,
+West,Lower-middle,89,298.2,309.98089887640447,
+West,Upper-middle,114,301.7,308.3833333333333,
+West,Highest,174,267,267.70862068965516,

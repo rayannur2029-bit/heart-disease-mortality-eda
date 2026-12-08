@@ -1,0 +1,13 @@
+region,variable,counties,correlation
+Midwest,education_rate,1055,-0.4153779111997473
+Midwest,median_income,1055,-0.4804128309177789
+Midwest,poverty_rate,1055,0.348327318127418
+Northeast,education_rate,209,-0.6595565912060978
+Northeast,median_income,209,-0.6193620132386127
+Northeast,poverty_rate,209,0.4381472377098444
+South,education_rate,1421,-0.5739068832475472
+South,median_income,1421,-0.5640379045311369
+South,poverty_rate,1421,0.47907017801177965
+West,education_rate,444,-0.5499725672852985
+West,median_income,443,-0.4696984714105439
+West,poverty_rate,444,0.33849895946733455
