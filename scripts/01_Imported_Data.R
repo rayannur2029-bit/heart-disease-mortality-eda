@@ -1,23 +1,31 @@
-
 # STAT 301-1 Final Project
+# Rayan Nur
 # Heart Disease Mortality EDA
+# 01 - Import and inspect CDC data
 
-# Load required packages
 library(tidyverse)
 
-# Import CDC Heart Disease Mortality Data
+# Import saved CDC data for reproducibility.
+# Keep geographic identifiers as characters to preserve leading zeros.
 heart_data <- read_csv(
-  "https://data.cdc.gov/api/views/mri7-5jtw/rows.csv?accessType=DOWNLOAD"
+  "data/raw/heart_disease_mortality.csv",
+  col_types = cols(LocationID = col_character()),
+  show_col_types = FALSE
 )
 
-# View the dataset
-View(heart_data)
-
-# Check the number of rows and columns
+# Examine dataset dimensions and variable types
 dim(heart_data)
-
-# Examine the variables
 glimpse(heart_data)
 
-# Check for missing values
-colSums(is.na(heart_data))
+# Identify variables with missing observations
+heart_data |>
+  summarise(
+    across(everything(), \(x) sum(is.na(x)))
+  ) |>
+  pivot_longer(
+    everything(),
+    names_to = "variable",
+    values_to = "missing_records"
+  ) |>
+  arrange(desc(missing_records)) |>
+  print(n = Inf)
